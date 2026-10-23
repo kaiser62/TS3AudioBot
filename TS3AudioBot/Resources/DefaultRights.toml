@@ -62,6 +62,7 @@
 		"cmd.clear",
 		"cmd.previous",
 		"cmd.next",
+		"cmd.jump",
 		"cmd.random.*",
 		"cmd.repeat.*",
 

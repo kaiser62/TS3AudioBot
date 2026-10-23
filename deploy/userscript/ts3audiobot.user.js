@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         TS3AudioBot Sender
 // @namespace    https://github.com/kaiser62/TS3AudioBot
-// @version      1.4.0
+// @version      1.5.0
 // @description  Send YouTube videos, or songs picked from Mixes and playlists, to a TS3AudioBot TeamSpeak music bot.
 // @author       kaiser62
 // @match        https://www.youtube.com/*
@@ -63,6 +63,15 @@
 		eq: "M7 18h2V6H7v12zm4 4h2V2h-2v20zm-8-8h2v-4H3v4zm12 4h2V6h-2v12zm4-8v4h2v-4h-2z",
 		boxOff: "M19 5v14H5V5h14m0-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2z",
 		boxOn: "M19 3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.11 0 2-.9 2-2V5c0-1.1-.89-2-2-2zm-9 14l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z",
+		pause: "M6 19h4V5H6v14zm8-14v14h4V5h-4z",
+		prev: "M6 6h2v12H6zm3.5 6 8.5 6V6z",
+		next: "M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z",
+		shuffle: "M10.59 9.17 5.41 4 4 5.41l5.17 5.17 1.42-1.41zM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 20 9.5V4h-5.5zm.33 9.41-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04-3.13-3.13z",
+		repeat: "M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z",
+		repeatOne: "M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4zm-4-2V9h-1l-2 1v1h1.5v4H13z",
+		volume: "M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z",
+		volumeOff: "M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3 3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4 9.91 6.09 12 8.18V4z",
+		back: "M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z",
 		gear: "M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.48.48 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96a.48.48 0 0 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z",
 	};
 	const SVGNS = "http://www.w3.org/2000/svg";
@@ -306,11 +315,72 @@ button.tsab-yt{cursor:pointer}
 .tsab-toggle input{width:18px;height:18px;margin:1px 0 0;accent-color:var(--tsab-accent)}
 .tsab-dlg-foot{display:flex;justify-content:flex-end;gap:8px;padding:12px 16px 16px;border-top:1px solid var(--tsab-line)}
 
+.tsab-pl{width:360px;max-width:calc(100vw - 16px);min-width:0;padding:8px 0 4px}
+.tsab-pl-head{display:flex;align-items:center;gap:4px;padding:0 8px 4px}
+.tsab-pl-bot{display:flex;flex:1;align-items:center;gap:8px;min-width:0;height:36px;padding:0 8px;border:0;border-radius:18px;background:none;
+  color:inherit;font:500 14px var(--tsab-font);cursor:pointer}
+.tsab-pl-bot:hover{background:var(--tsab-tonal)}
+.tsab-pl-bot .name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tsab-pl-bot .tsab-ic{margin-left:-4px;color:var(--tsab-fg2)}
+.tsab-pl-np{padding:8px 16px 4px}
+.tsab-pl-title{display:-webkit-box;overflow:hidden;color:var(--tsab-fg);font:500 16px/22px var(--tsab-font);text-decoration:none;
+  -webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere}
+.tsab-pl-title[href]:hover{text-decoration:underline}
+.tsab-pl-title.idle{color:var(--tsab-fg2)}
+.tsab-pl-sub{margin-top:2px;color:var(--tsab-fg2);font-size:13px;line-height:18px}
+.tsab-pl-seek{margin-top:10px}
+.tsab-pl-seek .times{display:flex;justify-content:space-between;margin-top:2px;color:var(--tsab-fg2);font-size:12px;line-height:16px;font-variant-numeric:tabular-nums}
+.tsab-range{--p:0%;display:block;width:100%;height:16px;margin:0;background:none;cursor:pointer;-webkit-appearance:none;appearance:none}
+.tsab-range::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(90deg,var(--tsab-accent) var(--p),var(--tsab-line-strong) var(--p))}
+.tsab-range::-moz-range-track{height:4px;border-radius:2px;background:var(--tsab-line-strong)}
+.tsab-range::-moz-range-progress{height:4px;border-radius:2px;background:var(--tsab-accent)}
+.tsab-range::-webkit-slider-thumb{width:12px;height:12px;margin-top:-4px;border:0;border-radius:50%;background:var(--tsab-accent);-webkit-appearance:none;
+  transform:scale(0);transition:transform .15s}
+.tsab-range::-moz-range-thumb{width:12px;height:12px;border:0;border-radius:50%;background:var(--tsab-accent);transform:scale(0);transition:transform .15s}
+.tsab-range:hover::-webkit-slider-thumb,.tsab-range:focus-visible::-webkit-slider-thumb,.tsab-range:active::-webkit-slider-thumb{transform:none}
+.tsab-range:hover::-moz-range-thumb,.tsab-range:focus-visible::-moz-range-thumb,.tsab-range:active::-moz-range-thumb{transform:none}
+.tsab-range:focus-visible{outline-offset:4px}
+.tsab-pl-ctrls{display:flex;align-items:center;justify-content:center;gap:12px;padding:6px 16px}
+.tsab-round{position:relative;display:grid;place-items:center;width:40px;height:40px;padding:0;border:0;border-radius:50%;background:none;
+  color:var(--tsab-fg);cursor:pointer;transition:background-color .15s,transform .1s}
+.tsab-round:hover{background:var(--tsab-tonal)}
+.tsab-round:active{transform:scale(.92)}
+.tsab-round .tsab-ic{width:24px;height:24px}
+.tsab-round.small{width:36px;height:36px}
+.tsab-round.small .tsab-ic{width:20px;height:20px}
+.tsab-round[aria-pressed=false]{color:var(--tsab-fg2)}
+.tsab-round[aria-pressed=true]{color:var(--tsab-accent)}
+.tsab-round[aria-pressed=true]::after{content:"";position:absolute;bottom:3px;width:4px;height:4px;border-radius:50%;background:currentColor}
+.tsab-round.big{width:52px;height:52px;background:var(--tsab-inverse);color:var(--tsab-on-inverse)}
+.tsab-round.big:hover{background:var(--tsab-inverse);filter:brightness(1.15)}
+.tsab-round.big .tsab-ic{width:30px;height:30px}
+.tsab-round.busy .tsab-spin{display:inline-block;margin:0}
+.tsab-round.busy .tsab-ic{display:none}
+.tsab-pl-vol{display:flex;align-items:center;gap:8px;padding:0 20px 4px 10px}
+.tsab-pl-vol .tsab-range{flex:1}
+.tsab-pl-vol .num{width:24px;color:var(--tsab-fg2);font-size:12px;text-align:right;font-variant-numeric:tabular-nums}
+.tsab-pl-qhead{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:0 16px 4px;font-weight:500}
+.tsab-pl-qhead small{color:var(--tsab-fg2);font-size:12px;font-weight:400}
+.tsab-pl-q{max-height:min(264px,40vh);margin:0;padding:0;overflow:auto;list-style:none;scrollbar-width:thin;scrollbar-color:var(--tsab-line-strong) transparent}
+.tsab-pl-q li{display:flex;align-items:center;gap:12px;min-height:36px;padding:2px 16px;font-size:13px;line-height:18px}
+.tsab-pl-q li:has(button.t:hover){background:var(--tsab-tonal)}
+.tsab-pl-q .n{width:20px;flex:none;color:var(--tsab-fg2);font-size:12px;text-align:right;font-variant-numeric:tabular-nums}
+.tsab-pl-q .tsab-ic{width:20px;height:16px;fill:var(--tsab-fg2)}
+.tsab-pl-q .tsab-ic.live{fill:var(--tsab-accent)}
+.tsab-pl-q .t{flex:1;min-width:0;overflow:hidden;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;
+  text-overflow:ellipsis;white-space:nowrap}
+.tsab-pl-q button.t{align-self:stretch;cursor:pointer}
+.tsab-pl-q li.cur .t{font-weight:500}
+.tsab-pl-q li.done{opacity:.55}
+.tsab-pl .tsab-pop-note{padding:4px 16px 8px;font-size:13px}
+.tsab-back .tsab-ic{fill:var(--tsab-fg2)}
+
 @media (max-width:600px){
   .tsab-snack{left:8px;right:8px;bottom:8px;min-width:0;max-width:none}
 }
 @media (prefers-reduced-motion:reduce){
   .tsab-tray,.tsab-snack,.tsab-pop,.tsab-dialog[open]{animation:none}
+  .tsab-round,.tsab-range::-webkit-slider-thumb,.tsab-range::-moz-range-thumb{transition:none}
   .tsab-progress i{transition:none}
 }
 `;
@@ -437,15 +507,15 @@ button.tsab-yt{cursor:pointer}
 	function botChip() {
 		const dot = h("span", { class: "tsab-dot" });
 		const name = h("span", { class: "name" });
-		const chip = h("button", { type: "button", class: "tsab-btn tsab-chip", "aria-haspopup": "menu", "aria-expanded": "false",
+		const chip = h("button", { type: "button", class: "tsab-btn tsab-chip", "aria-haspopup": "dialog", "aria-expanded": "false",
 			onclick: (e) => { e.stopPropagation(); openBotMenu(chip); } }, dot, name, icon("caret"));
 		chip.sync = () => {
 			const n = botName(cfg.botId), on = botOnline(cfg.botId);
 			if (name.textContent !== n) name.textContent = n;
 			const dc = "tsab-dot" + (on ? " on" : "") + (np.live ? " live" : "");
 			if (dot.className !== dc) dot.className = dc;
-			const t = `Songs go to ${n}${on === false ? " (offline)" : ""}.${np.text ? ` ${np.text}.` : ""} Click to choose another bot.`;
-			if (chip.title !== t) { chip.title = t; chip.setAttribute("aria-label", `Bot: ${n}${on === false ? ", offline" : ""}. Change bot`); }
+			const t = `Songs go to ${n}${on === false ? " (offline)" : ""}.${np.text ? ` ${np.text}.` : ""} Click for playback controls, the queue and other bots.`;
+			if (chip.title !== t) { chip.title = t; chip.setAttribute("aria-label", `Bot controls and queue, ${n}${on === false ? ", offline" : ""}`); }
 		};
 		chip.sync();
 		return chip;
@@ -457,13 +527,13 @@ button.tsab-yt{cursor:pointer}
 	function botDrop(yt) {
 		const b = yt ? ytButton(yt.more, "caret", "", () => openBotMenu(b), "")
 			: button("Choose bot", "caret", "icon-only", (e) => { e.stopPropagation(); openBotMenu(b); });
-		b.setAttribute("aria-haspopup", "menu");
+		b.setAttribute("aria-haspopup", "dialog");
 		b.setAttribute("aria-expanded", "false");
 		b.dataset.tsabChip = "";
 		b.sync = () => {
 			const n = botName(cfg.botId), on = botOnline(cfg.botId);
-			const t = `Songs go to ${n}${on === false ? " (offline)" : ""}.${np.text ? ` ${np.text}.` : ""} Click to choose another bot.`;
-			if (b.title !== t) { b.title = t; b.setAttribute("aria-label", `Choose bot, now ${n}`); }
+			const t = `Songs go to ${n}${on === false ? " (offline)" : ""}.${np.text ? ` ${np.text}.` : ""} Click for playback controls, the queue and other bots.`;
+			if (b.title !== t) { b.title = t; b.setAttribute("aria-label", `Bot controls and queue, ${n}`); }
 		};
 		b.sync();
 		return b;
@@ -503,6 +573,7 @@ button.tsab-yt{cursor:pointer}
 	function closePop() {
 		if (!pop) return;
 		pop.anchor.setAttribute("aria-expanded", "false");
+		if (pop.cleanup) pop.cleanup();
 		pop.remove();
 		pop = null;
 	}
@@ -510,33 +581,228 @@ button.tsab-yt{cursor:pointer}
 		if (pop && !pop.contains(e.target) && !pop.anchor.contains(e.target)) closePop();
 	}, true);
 
+	// ---------- bot panel: playback controls, queue and bot choice ----------
+	const val = (v) => (v && typeof v === "object" && "Value" in v ? v.Value : v); // some commands answer {Value}, some a bare value
+	const clock = (s) => {
+		s = Math.max(0, Math.floor(s || 0));
+		const hr = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = String(s % 60).padStart(2, "0");
+		return hr ? `${hr}:${String(m).padStart(2, "0")}:${x}` : `${m}:${x}`;
+	};
+	const REPEAT = [ // the bot's LoopMode: 0 off, 1 one song, 2 whole queue
+		{ next: "all", icon: "repeat", on: false, label: "Repeat is off" },
+		{ next: "off", icon: "repeatOne", on: true, label: "Repeating this song" },
+		{ next: "one", icon: "repeat", on: true, label: "Repeating the queue" },
+	];
+
 	function openBotMenu(anchor) {
 		if (pop && pop.anchor === anchor) { closePop(); return; }
 		closePop();
-		pop = h("div", { class: "tsab-pop", role: "menu", "aria-label": "Choose the bot that receives songs" });
+		pop = h("div", { class: "tsab-pop tsab-pl", role: "dialog", "aria-label": "TeamSpeak bot" });
 		pop.anchor = anchor;
 		anchor.setAttribute("aria-expanded", "true");
-		const fill = () => {
-			const items = [h("div", { class: "tsab-pop-head", textContent: "Send songs to" })];
-			if (np.text) items.push(h("p", { class: "tsab-pop-note", textContent: np.text }));
-			if (!ready()) items.push(h("p", { class: "tsab-pop-note", textContent: "Not connected to a bot server yet." }));
-			else if (!bots.length && botsError) items.push(h("p", { class: "tsab-pop-note err", textContent: botsError.message }));
+		const st = { view: "player", song: null, queue: null, vol: null, random: null, repeat: null, err: null, at: 0, seeking: false, loaded: false, lastVol: 50 };
+		const botId = () => cfg.botId;
+		const run = (...cmd) => api(onBot(botId(), ...cmd));
+
+		// --- player view, built once and updated in place so sliders keep focus while dragging
+		const dot = h("span", { class: "tsab-dot" });
+		const botLabel = h("span", { class: "name" });
+		const botBtn = h("button", { type: "button", class: "tsab-pl-bot", title: "Choose another bot",
+			onclick: () => { st.view = "bots"; render(); } }, dot, botLabel, icon("caret"));
+		const head = h("div", { class: "tsab-pl-head" }, botBtn,
+			h("button", { type: "button", class: "tsab-round small", "aria-label": "Connection settings", title: "Connection settings",
+				onclick: () => { closePop(); openSettings(); } }, icon("gear")));
+
+		const title = h("a", { class: "tsab-pl-title", target: "_blank", rel: "noopener noreferrer" });
+		const status = h("div", { class: "tsab-pl-sub" });
+		const seek = h("input", { type: "range", class: "tsab-range", min: 0, max: 1, step: 1, value: 0, "aria-label": "Position in song" });
+		const pos = h("span", {}), len = h("span", {});
+		const seekRow = h("div", { class: "tsab-pl-seek" }, seek, h("div", { class: "times" }, pos, len));
+		seek.addEventListener("input", () => {
+			st.seeking = true;
+			pos.textContent = clock(+seek.value);
+			seek.style.setProperty("--p", `${(+seek.value / (+seek.max || 1)) * 100}%`);
+		});
+		seek.addEventListener("change", () => {
+			const to = +seek.value;
+			if (st.song) { st.song.Position = to; st.at = Date.now(); }
+			st.seeking = false;
+			act(() => run("seek", String(to)));
+		});
+
+		const ctl = (iconName, label, fn, cls) => {
+			const b = h("button", { type: "button", class: "tsab-round " + (cls || ""), "aria-label": label, title: label, onclick: () => fn(b) }, spinner(), icon(iconName));
+			return b;
+		};
+		const setIcon = (b, name) => b.querySelector(".tsab-ic path").setAttribute("d", ICONS[name]);
+		const shuffleBtn = ctl("shuffle", "Shuffle", () => { st.random = !st.random; render(); act(() => run("random", st.random ? "on" : "off")); });
+		const prevBtn = ctl("prev", "Previous song", (b) => act(() => run("previous"), b));
+		const playBtn = ctl("play", "Play", (b) => act(() => (st.song ? run("pause") : run("play")), b), "big");
+		const nextBtn = ctl("next", "Next song", (b) => act(() => run("next"), b));
+		const repeatBtn = ctl("repeat", "Repeat", () => {
+			const to = REPEAT[st.repeat || 0].next;
+			st.repeat = { off: 0, one: 1, all: 2 }[to]; render();
+			act(() => run("repeat", to));
+		});
+		const ctrls = h("div", { class: "tsab-pl-ctrls" }, shuffleBtn, prevBtn, playBtn, nextBtn, repeatBtn);
+
+		const vol = h("input", { type: "range", class: "tsab-range", min: 0, max: 100, step: 1, value: 50, "aria-label": "Volume" });
+		const volNum = h("span", { class: "num" });
+		const muteBtn = ctl("volume", "Mute", () => {
+			const to = st.vol > 0 ? 0 : st.lastVol || 50;
+			if (st.vol > 0) st.lastVol = st.vol;
+			st.vol = to; render();
+			act(() => run("volume", String(to)));
+		}, "small");
+		vol.addEventListener("input", () => { volNum.textContent = vol.value; vol.style.setProperty("--p", `${vol.value}%`); });
+		vol.addEventListener("change", () => { st.vol = +vol.value; if (st.vol) st.lastVol = st.vol; render(); act(() => run("volume", vol.value)); });
+		const volRow = h("div", { class: "tsab-pl-vol" }, muteBtn, vol, volNum);
+
+		const qHead = h("div", { class: "tsab-pl-qhead" });
+		const qList = h("ol", { class: "tsab-pl-q", "aria-label": "Queue" });
+		const note = h("p", { class: "tsab-pop-note", role: "status" });
+		const player = h("div", {}, h("div", { class: "tsab-pl-np" }, title, status, seekRow), ctrls, volRow,
+			h("div", { class: "tsab-sep", role: "separator" }), qHead, qList, note);
+
+		// --- bot list view
+		const botsView = h("div", { role: "radiogroup", "aria-label": "Send songs to" });
+
+		async function act(fn, btn) {
+			setBusy(btn, true);
+			try { await fn(); st.err = null; } catch (e) { st.err = e; }
+			setBusy(btn, false);
+			await refresh(true);
+			refreshNowPlaying();
+		}
+
+		let refreshing = 0;
+		async function refresh(full) {
+			if (!pop || !ready()) return render();
+			const id = botId(), seq = ++refreshing;
+			const calls = [run("song"), run("info", "@-1", "20")];
+			if (full || !st.loaded) calls.push(run("volume"), run("random"), run("repeat"));
+			const [song, queue, v, r, rp] = await Promise.allSettled(calls);
+			if (!pop || id !== botId() || seq !== refreshing) return; // closed, switched bot, or a newer refresh is on its way
+			st.song = song.status === "fulfilled" && song.value && song.value.Title ? song.value : null;
+			st.at = Date.now();
+			if (queue.status === "fulfilled") st.queue = queue.value;
+			const fatal = [song, queue].map((x) => x.status === "rejected" && x.reason.fixable && x.reason).find(Boolean);
+			if (fatal) st.err = fatal;
+			if (v) {
+				if (v.status === "fulfilled") st.vol = Math.round(+val(v.value));
+				if (r.status === "fulfilled") st.random = !!val(r.value);
+				if (rp.status === "fulfilled") st.repeat = +val(rp.value) || 0;
+				st.loaded = true;
+			}
+			render();
+		}
+
+		function renderPlayer() {
+			const n = botName(botId()), on = botOnline(botId()), s = st.song;
+			botLabel.textContent = n;
+			dot.className = "tsab-dot" + (on ? " on" : "") + (s && !s.Paused ? " live" : "");
+			botBtn.setAttribute("aria-label", `Bot: ${n}${on === false ? ", offline" : ""}. Choose another bot`);
+
+			if (title.textContent !== (s ? s.Title : "Nothing playing")) title.textContent = s ? s.Title : "Nothing playing";
+			title.classList.toggle("idle", !s);
+			if (s && s.Link) { title.href = s.Link; title.title = `${s.Title}\nOpen on YouTube`; } else { title.removeAttribute("href"); title.removeAttribute("title"); }
+			status.textContent = !s ? `${n} is quiet. Press play to start the queue.` : s.Paused ? "Paused" : "Playing";
+
+			const length = s ? Math.max(0, +s.Length || 0) : 0;
+			const at = !s ? 0 : Math.min(length || Infinity, (+s.Position || 0) + (s.Paused ? 0 : (Date.now() - st.at) / 1000));
+			seekRow.hidden = !s || !length;
+			if (!st.seeking) {
+				seek.max = String(Math.max(1, Math.floor(length)));
+				seek.value = String(Math.floor(at));
+				pos.textContent = clock(at);
+				seek.style.setProperty("--p", `${length ? (at / length) * 100 : 0}%`);
+			}
+			len.textContent = clock(length);
+			seek.setAttribute("aria-valuetext", `${clock(at)} of ${clock(length)}`);
+
+			const playing = !!(s && !s.Paused);
+			setIcon(playBtn, playing ? "pause" : "play");
+			playBtn.setAttribute("aria-label", playing ? "Pause" : s ? "Resume" : "Play the queue");
+			playBtn.title = playBtn.getAttribute("aria-label");
+			shuffleBtn.setAttribute("aria-pressed", String(!!st.random));
+			shuffleBtn.title = st.random ? "Shuffle is on" : "Shuffle is off";
+			const rp = REPEAT[st.repeat || 0];
+			setIcon(repeatBtn, rp.icon);
+			repeatBtn.setAttribute("aria-pressed", String(rp.on));
+			repeatBtn.title = rp.label;
+			repeatBtn.setAttribute("aria-label", rp.label);
+
+			const v = st.vol == null ? 50 : st.vol;
+			if (document.activeElement !== vol) { vol.value = String(v); vol.style.setProperty("--p", `${v}%`); }
+			volNum.textContent = st.vol == null ? "" : String(v);
+			setIcon(muteBtn, v ? "volume" : "volumeOff");
+			muteBtn.setAttribute("aria-label", v ? "Mute" : "Unmute");
+			muteBtn.title = muteBtn.getAttribute("aria-label");
+
+			const q = st.queue, items = (q && q.Items) || [];
+			const ahead = q && q.SongCount ? Math.max(0, q.SongCount - q.PlaybackIndex - (s ? 1 : 0)) : 0;
+			qHead.replaceChildren(h("span", { textContent: "Queue" }),
+				h("small", { textContent: !q ? "" : !q.SongCount ? "Empty" : `${ahead} up next · ${q.SongCount} in total` }));
+			const key = JSON.stringify([q && q.PlaybackIndex, q && q.DisplayOffset, items.map((i) => i.Link + i.Title), playing, !!s]);
+			if (qList.dataset.k !== key) {
+				qList.dataset.k = key;
+				qList.replaceChildren(...items.map((it, i) => {
+					const idx = q.DisplayOffset + i, cur = idx === q.PlaybackIndex && !!s;
+					return h("li", { class: cur ? "cur" : idx < q.PlaybackIndex ? "done" : "", "aria-current": cur ? "true" : null },
+						cur ? icon("eq", playing ? "live" : "") : h("span", { class: "n", textContent: String(idx + 1) }),
+						cur ? h("span", { class: "t", title: it.Title, textContent: it.Title || it.Link })
+							: h("button", { type: "button", class: "t", title: `Play now: ${it.Title || it.Link}`, textContent: it.Title || it.Link,
+								onclick: () => act(() => run("jump", String(idx))) }));
+				}));
+				const c = qList.querySelector(".cur");
+				qList.scrollTop = c ? Math.max(0, c.offsetTop - qList.offsetTop - 36) : 0;
+			}
+			qList.hidden = !items.length;
+			const more = q && q.SongCount > q.DisplayOffset + items.length ? q.SongCount - q.DisplayOffset - items.length : 0;
+			note.className = "tsab-pop-note" + (st.err ? " err" : "");
+			note.textContent = st.err ? st.err.message : more ? `and ${more} more` : q && !items.length ? "Add songs with the Queue button or the thumbnail buttons." : "";
+			note.hidden = !note.textContent;
+		}
+
+		function renderBots() {
+			const items = [h("button", { type: "button", class: "tsab-item tsab-back", onclick: () => { st.view = "player"; render(); botBtn.focus(); } },
+				icon("back"), h("span", { class: "main" }, h("span", { textContent: "Send songs to" })))];
+			if (!bots.length && botsError) items.push(h("p", { class: "tsab-pop-note err", textContent: botsError.message }));
 			else if (!bots.length) items.push(h("p", { class: "tsab-pop-note", textContent: "Loading bots…" }));
 			for (const b of bots) {
 				const on = b.Status === 2;
-				items.push(h("button", { type: "button", class: "tsab-item", role: "menuitemradio", "aria-checked": String(b.Id === cfg.botId),
-					onclick: () => { setBot(b.Id); closePop(); anchor.focus(); } },
+				items.push(h("button", { type: "button", class: "tsab-item", role: "radio", "aria-checked": String(b.Id === cfg.botId),
+					onclick: () => {
+						if (b.Id !== cfg.botId) { setBot(b.Id); Object.assign(st, { song: null, queue: null, loaded: false, err: null }); refresh(true); }
+						st.view = "player"; render(); botBtn.focus();
+					} },
 					h("span", { class: "tsab-dot" + (on ? " on" : "") }),
 					h("span", { class: "main" }, h("span", { textContent: b.Name }),
 						h("small", { textContent: [b.Server, on ? "Online" : "Offline"].filter(Boolean).join(" · ") })),
 					icon("check", "tick")));
 			}
-			items.push(h("div", { class: "tsab-sep", role: "separator" }));
-			items.push(h("button", { type: "button", class: "tsab-item", role: "menuitem", onclick: () => { closePop(); openSettings(); } },
-				icon("gear"), h("span", { class: "main" }, h("span", { textContent: "Connection settings" }))));
-			pop.replaceChildren(...items);
+			botsView.replaceChildren(...items);
+		}
+
+		function render() {
+			if (!pop) return;
+			if (!ready()) {
+				pop.replaceChildren(h("p", { class: "tsab-pop-note", textContent: "Not connected to a bot server yet." }),
+					h("button", { type: "button", class: "tsab-item", onclick: () => { closePop(); openSettings(); } },
+						icon("gear"), h("span", { class: "main" }, h("span", { textContent: "Connection settings" }))));
+			} else if (st.view === "bots") {
+				const had = botsView.contains(document.activeElement) && document.activeElement.textContent;
+				renderBots();
+				if (pop.firstChild !== botsView) pop.replaceChildren(botsView);
+				const again = had && [...botsView.querySelectorAll(".tsab-item")].find((b) => b.textContent === had);
+				(again || botsView.querySelector("[aria-checked=true]") || botsView.querySelector(".tsab-item")).focus({ preventScroll: true });
+			} else {
+				renderPlayer();
+				if (pop.firstChild !== head) pop.replaceChildren(head, player);
+			}
 			place();
-		};
+		}
+
 		const place = () => {
 			const r = anchor.getBoundingClientRect(), pw = pop.offsetWidth, ph = pop.offsetHeight;
 			const top = r.bottom + 6 + ph <= innerHeight - 8 ? r.bottom + 6 : Math.max(8, r.top - 6 - ph);
@@ -544,21 +810,36 @@ button.tsab-yt{cursor:pointer}
 			const vw = document.documentElement.clientWidth || innerWidth; // excludes the scrollbar
 			pop.style.left = `${Math.max(8, Math.min(r.left, vw - pw - 8))}px`;
 		};
+
 		pop.addEventListener("keydown", (e) => {
+			if (e.key !== "Tab") e.stopPropagation(); // keep arrows/Space away from YouTube's player shortcuts
+			if (e.key === "Escape") {
+				e.preventDefault();
+				if (st.view === "bots") { st.view = "player"; render(); botBtn.focus(); } else { closePop(); anchor.focus(); }
+				return;
+			}
+			if (st.view !== "bots") return;
 			const items = [...pop.querySelectorAll(".tsab-item")];
 			const i = items.indexOf(document.activeElement);
-			if (e.key !== "Tab") e.stopPropagation(); // keep arrows/Space away from YouTube's player shortcuts
-			if (e.key === "Escape") { e.stopPropagation(); closePop(); anchor.focus(); }
-			else if (e.key === "ArrowDown") { e.preventDefault(); items[(i + 1) % items.length].focus(); }
+			if (e.key === "ArrowDown") { e.preventDefault(); items[(i + 1) % items.length].focus(); }
 			else if (e.key === "ArrowUp") { e.preventDefault(); items[(i - 1 + items.length) % items.length].focus(); }
-			else if (e.key === "Tab") closePop();
 		});
+		// tabbing out of the panel closes it
+		pop.addEventListener("focusout", (e) => {
+			if (pop && e.relatedTarget && !pop.contains(e.relatedTarget) && !anchor.contains(e.relatedTarget)) closePop();
+		});
+
 		document.body.append(pop);
-		fill();
-		(pop.querySelector("[aria-checked=true]") || pop.querySelector(".tsab-item")).focus({ preventScroll: true });
+		render();
+		(ready() ? playBtn : pop.querySelector(".tsab-item")).focus({ preventScroll: true });
 		if (ready()) {
-			const reopen = () => { if (pop && pop.anchor === anchor) { const had = pop.contains(document.activeElement); fill(); if (had) (pop.querySelector("[aria-checked=true]") || pop.querySelector(".tsab-item")).focus({ preventScroll: true }); } };
-			loadBots().then(reopen, reopen);
+			loadBots().then(render, render);
+			refresh(true);
+			const self = pop;
+			// the position moves on locally every second; the bot itself is asked every 4 seconds
+			const tick = setInterval(() => { if (pop === self && st.view === "player" && st.song && !st.song.Paused) renderPlayer(); }, 1000);
+			const poll = setInterval(() => { if (pop === self && !document.hidden) refresh(false); }, 4000);
+			pop.cleanup = () => { clearInterval(tick); clearInterval(poll); };
 		}
 	}
 
