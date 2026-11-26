@@ -24,7 +24,8 @@ env:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    # Pinned: the Package step runs the .NET Core 3.1 binary on the runner, and it can't load 26.04's ICU.
+    runs-on: ubuntu-24.04
     outputs:
       version: ${{ steps.pkg.outputs.version }}
     steps:
