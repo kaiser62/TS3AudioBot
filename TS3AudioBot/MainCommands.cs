@@ -1400,6 +1400,37 @@ namespace TS3AudioBot
 		public static async Task CommandSearchFirstAdd(PlayManager playManager, InvokerData invoker, ResolveContext resolver, string resolverName, string query)
 			=> await playManager.Enqueue(invoker, await SearchFirst(resolver, resolverName, query));
 
+		// Queues a song and then similar songs from its YouTube Mix.
+		[Command("radio", "_undocumented")]
+		public static async Task<string> CommandRadio(PlayManager playManager, InvokerData invoker, ResolveContext resolver, string query)
+		{
+			const int totalSongs = 10;
+			var link = TextUtil.ExtractUrlFromBb(query).Trim();
+
+			AudioResource seed;
+			var id = YoutubeDlHelper.GetYoutubeVideoId(link);
+			if (id != null)
+				seed = new AudioResource(id, null, "youtube");
+			else if (link.StartsWith("http://", StringComparison.OrdinalIgnoreCase) || link.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+				throw new CommandException("Radio needs a song name or a YouTube video link.", CommandExceptionReason.CommandError);
+			else
+				seed = await SearchFirst(resolver, "youtube", query);
+
+			JsonYtdlPlaylistEntry[]? mix = null;
+			try { mix = (await YoutubeDlHelper.GetMixAsync(seed.ResourceId)).entries; }
+			catch (AudioBotException ex) { SearchLog.Warn(ex, "radio: could not read the Mix of {0}", seed.ResourceId); }
+
+			seed.ResourceTitle ??= mix?.FirstOrDefault(e => e.id == seed.ResourceId)?.title;
+			var songs = new List<AudioResource> { seed };
+			songs.AddRange(YoutubeDlHelper.SelectRadio(seed.ResourceId, mix, totalSongs - 1)
+				.Select(e => new AudioResource(e.id!, e.title, "youtube")));
+
+			await playManager.Enqueue(invoker, songs.Select(song => new PlaylistItem(song)).ToList());
+
+			var added = $"Radio: added {songs.Count} song(s), starting with {seed.ResourceTitle ?? seed.ResourceId}";
+			return songs.Count > 1 ? added : added + ". No similar songs were found.";
+		}
+
 		// YouTube returns nothing for some over-specific queries (e.g. "Game, Artist - Title lyrics explicit"),
 		// so on zero results retry with progressively looser versions of the query.
 		private static async Task<AudioResource> SearchFirst(ResolveContext resolver, string resolverName, string query)

@@ -32,6 +32,8 @@ namespace TS3AudioBot.ResourceFactories
 
 		private const string ParamGetSingleVideo = " --no-warnings --dump-json --id --";
 		private const string ParamGetPlaylist = "--no-warnings --yes-playlist --flat-playlist --dump-single-json --id --";
+		// A YouTube Mix has hundreds of entries; reading all of them takes longer than the 20s limit.
+		private const string ParamGetMix = "--no-warnings --yes-playlist --flat-playlist --playlist-end 25 --dump-single-json --id --";
 		private const string ParamGetSearch = "--no-warnings --flat-playlist --dump-single-json -- ytsearch10:";
 
 		public static async Task<JsonYtdlDump> GetSingleVideo(string id)
@@ -52,6 +54,39 @@ namespace TS3AudioBot.ResourceFactories
 
 			var param = $"{ytdlPath.Value.param}{ParamGetPlaylist} {url}";
 			return await RunYoutubeDl<JsonYtdlPlaylistDump>(ytdlPath.Value.ytdlpath, param);
+		}
+
+		/// <summary>Reads the start of the YouTube Mix which belongs to a video.</summary>
+		public static async Task<JsonYtdlPlaylistDump> GetMixAsync(string videoId)
+		{
+			var ytdlPath = FindYoutubeDl();
+			if (ytdlPath is null)
+				throw Error.LocalStr(strings.error_ytdl_not_found);
+
+			var param = $"{ytdlPath.Value.param}{ParamGetMix} https://www.youtube.com/watch?v={videoId}&list=RD{videoId}";
+			return await RunYoutubeDl<JsonYtdlPlaylistDump>(ytdlPath.Value.ytdlpath, param);
+		}
+
+		private static readonly Regex YoutubeVideoLink = new Regex(
+			@"^(?:https?://)?(?:(?:www|m|music)\.)?(?:youtu\.be/|youtube\.com/(?:watch\?(?:[^#\s]*&)?v=|shorts/|live/))([\w-]{11})(?![\w-])",
+			RegexOptions.IgnoreCase);
+
+		public static string? GetYoutubeVideoId(string link)
+		{
+			var match = YoutubeVideoLink.Match(link);
+			return match.Success ? match.Groups[1].Value : null;
+		}
+
+		/// <summary>Picks the songs which follow the seed song: no duplicates, and nothing which is
+		/// longer than 15 minutes or has no known length (hour-long compilations, live streams).</summary>
+		public static List<JsonYtdlPlaylistEntry> SelectRadio(string seedId, IEnumerable<JsonYtdlPlaylistEntry>? mix, int count)
+		{
+			const float maxSeconds = 15 * 60;
+			var seen = new HashSet<string> { seedId };
+			return (mix ?? Enumerable.Empty<JsonYtdlPlaylistEntry>())
+				.Where(e => e.id != null && e.duration > 0 && e.duration <= maxSeconds && seen.Add(e.id))
+				.Take(count)
+				.ToList();
 		}
 
 		public static async Task<JsonYtdlPlaylistDump> GetSearchAsync(string text)
@@ -390,6 +425,7 @@ namespace TS3AudioBot.ResourceFactories
 	{
 		public string? title { get; set; }
 		public string? id { get; set; }
+		public float? duration { get; set; }
 	}
 #pragma warning restore CS0649, CS0169, IDE1006
 }

@@ -19,6 +19,32 @@ namespace TS3ABotUnitTests
 				url = protocol.StartsWith("m3u8") ? "https://manifest.googlevideo.com/x.m3u8" : "https://rr1.googlevideo.com/videoplayback?id=" + id,
 			};
 
+		private static JsonYtdlPlaylistEntry E(string id, float? duration)
+			=> new JsonYtdlPlaylistEntry { id = id, title = id, duration = duration };
+
+		[Test]
+		public void SelectRadio_SkipsSeedDuplicatesAndLongOrUnknownLengths()
+		{
+			var songs = YoutubeDlHelper.SelectRadio("seed", new[]
+			{
+				E("seed", 200), E("a", 200), E("a", 200), E("long", 3600), E("live", null), E("b", 900), E("c", 100),
+			}, 2);
+			CollectionAssert.AreEqual(new[] { "a", "b" }, songs.ConvertAll(s => s.id));
+		}
+
+		[Test]
+		public void SelectRadio_EmptyWithoutMix()
+			=> Assert.IsEmpty(YoutubeDlHelper.SelectRadio("seed", null, 9));
+
+		[TestCase("https://www.youtube.com/watch?v=dQw4w9WgXcQ", "dQw4w9WgXcQ")]
+		[TestCase("https://youtu.be/dQw4w9WgXcQ?t=4", "dQw4w9WgXcQ")]
+		[TestCase("https://music.youtube.com/watch?list=x&v=dQw4w9WgXcQ", "dQw4w9WgXcQ")]
+		[TestCase("https://youtube.com/shorts/dQw4w9WgXcQ", "dQw4w9WgXcQ")]
+		[TestCase("https://example.com/watch?v=dQw4w9WgXcQ", null)]
+		[TestCase("kaho na kaho", null)]
+		public void GetYoutubeVideoId_ReadsVideoLinks(string link, string expected)
+			=> Assert.AreEqual(expected, YoutubeDlHelper.GetYoutubeVideoId(link));
+
 		[Test]
 		public void FilterBest_PrefersAudioOnlyOpus()
 		{
