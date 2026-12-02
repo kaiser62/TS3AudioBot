@@ -102,7 +102,7 @@ Branch `feature/ytdlp-errors-formats`, version `0.12.6-ytdlp-errors-formats.*`.
 ### 1c. Public web API + YouTube userscript — code change
 Branch `feature/web-api-public`, version `0.12.7-web-api-public.*`.
 
-- `Web/Api/WebApi.cs`: behind a loopback proxy the client IP is taken from `CF-Connecting-IP` (set by Cloudflare, cannot be spoofed through the tunnel) before `X-Real-IP`. Upstream trusted `X-Real-IP` from any loopback request, so through a tunnel anyone could claim `127.0.0.1` and match `ip = 127.0.0.1` admin rules.
+- `Web/Api/WebApi.cs`: behind a loopback proxy the client IP is taken from `CF-Connecting-IP` (set by Cloudflare, cannot be spoofed through the tunnel) before `X-Real-IP`. Upstream trusted `X-Real-IP` from any loopback request, so through a tunnel anyone could claim `127.0.0.1` and match `ip = 127.0.0.1` admin rules. A loopback request with `X-Forwarded-*`, `Forwarded` or `X-Real-IP` headers but no readable client address counts as remote. Any other local proxy must always overwrite `X-Real-IP`: one that sends none of these headers is indistinguishable from a local caller.
 - New `[web.api] allow_anonymous_remote` (default `true`, upstream behaviour). Set to `false` to reject token-less requests that don't come from the server itself.
 - Fixed the anonymous check: it compared against `Uid.Null`, but anonymous calls use `Uid.Anonymous`, so it never fired.
 - `deploy/userscript/`: Tampermonkey script that sends YouTube videos to a bot. Users authenticate with their TeamSpeak UID + `!api token`. See [deploy/userscript/README.md](deploy/userscript/README.md).

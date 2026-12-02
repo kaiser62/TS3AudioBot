@@ -35,7 +35,8 @@ case "$url" in
     python3 "$HERE/ytchunk.py" "$url" 2>&3 | "$REAL_FFMPEG" "${args[@]}"
     rc=("${PIPESTATUS[@]}")
     echo "=== $(date "+%F %T.%3N") pid=$$ pipeline exit ytchunk=${rc[0]} ffmpeg=${rc[1]}" >> "$DBG_LOG"
-    exit ${rc[1]}
+    # ffmpeg exits 0 on a cut-off pipe, so fall back to the downloader status.
+    exit $(( rc[1] ? rc[1] : rc[0] ))
     ;;
 esac
 

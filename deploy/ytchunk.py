@@ -5,6 +5,7 @@ YouTube rejects open-ended or large (>=1MiB) Range requests with 403, which
 breaks ffmpeg's normal single-GET streaming. We fetch sequential 512KiB
 chunks instead and emit one continuous byte stream.
 """
+import os
 import sys
 import time
 import urllib.request
@@ -24,7 +25,7 @@ def fetch(url, start, end):
         "Range": "bytes=%d-%d" % (start, end),
     })
     with urllib.request.urlopen(req, timeout=TIMEOUT) as resp:
-        return resp.read(), resp.headers.get("Content-Range")
+        return resp.status, resp.read(), resp.headers.get("Content-Range")
 
 
 def total_from(content_range):
@@ -50,7 +51,7 @@ def main():
         data = None
         for attempt in range(MAX_RETRY):
             try:
-                data, crange = fetch(url, pos, end)
+                status, data, crange = fetch(url, pos, end)
                 break
             except urllib.error.HTTPError as e:
                 if e.code == 416:
@@ -65,6 +66,11 @@ def main():
                     return 1
                 time.sleep(0.5 * (attempt + 1))
 
+        # 200 means Range was ignored and data is the whole file: usable only from the start.
+        if status != 206 and not (status == 200 and pos == 0):
+            sys.stderr.write("ytchunk: HTTP %s at %d\n" % (status, pos))
+            return 1
+
         if total is None:
             total = total_from(crange)
         if not data:
@@ -74,6 +80,10 @@ def main():
             out.write(data)
             out.flush()
         except (BrokenPipeError, OSError):
+            # Reader is gone; stop the exit-time flush from turning this into status 120.
+            os.dup2(os.open(os.devnull, os.O_WRONLY), out.fileno())
+            return 0
+        if status == 200:
             return 0
         pos += len(data)
 

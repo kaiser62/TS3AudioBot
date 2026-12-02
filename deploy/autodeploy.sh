@@ -65,9 +65,12 @@ except Exception: pass' "$id"
 	done
 }
 connected() {
-	curl -fs "$API/bot/list" | python3 -c 'import sys,json; print(sum(b.get("Status") == 2 for b in json.load(sys.stdin)))' 2>/dev/null || echo 0
+	curl -fs "$API/bot/list" | python3 -c 'import sys,json; print(sum(b.get("Status") == 2 for b in json.load(sys.stdin)))' 2>/dev/null
 }
 
+# Without a baseline the health check below cannot tell a broken build from a good one.
+no_api() { log "web API at $API not answering, retrying next run"; exit 0; }
+connected >/dev/null || no_api
 start=$(playing)
 if [ -n "$start" ]; then
 	log "waiting for the current songs to end: $(echo $start)"
@@ -77,7 +80,7 @@ if [ -n "$start" ]; then
 		sleep 2; waited=$((waited + 2))
 	done
 fi
-before=$(connected)
+before=$(connected) || no_api
 
 install_build() { # $1 = source dir
 	install -m 755 "$1/TS3AudioBot" "$DIR/TS3AudioBot.new" && mv -f "$DIR/TS3AudioBot.new" "$DIR/TS3AudioBot"
@@ -95,7 +98,7 @@ ok=0
 for _ in $(seq 60); do # bots reconnect after up to ~30 s
 	sleep 3
 	systemctl --user is-active -q "$UNIT" || continue
-	[ "$(connected)" -ge "$before" ] && { ok=1; break; }
+	now=$(connected) && [ "$now" -ge "$before" ] && { ok=1; break; }
 done
 
 if [ "$ok" = 1 ]; then
