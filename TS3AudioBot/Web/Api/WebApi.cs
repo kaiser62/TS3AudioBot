@@ -12,6 +12,7 @@ using Microsoft.AspNetCore.Http.Features;
 using System;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Net;
 using System.Threading;
 using System.Threading.Tasks;
@@ -93,6 +94,13 @@ namespace TS3AudioBot.Web.Api
 					&& IPAddress.TryParse(realIpStr, out var realIp))
 				{
 					remoteAddress = realIp;
+				}
+				else if (request.Headers.Keys.Any(h => h.Equals("X-Real-IP", StringComparison.OrdinalIgnoreCase)
+					|| h.Equals("Forwarded", StringComparison.OrdinalIgnoreCase)
+					|| h.StartsWith("X-Forwarded-", StringComparison.OrdinalIgnoreCase)))
+				{
+					// Proxied, but the client is unknown: must not count as local.
+					remoteAddress = IPAddress.None;
 				}
 			}
 
