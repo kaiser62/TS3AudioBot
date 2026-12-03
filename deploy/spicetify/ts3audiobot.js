@@ -23,15 +23,15 @@
 	const notify = (text, isError = false) => Spicetify.showNotification("TS3AudioBot: " + text, isError, isError ? 7000 : 3500);
 
 	// ---------- API ----------
-	async function api(path) {
-		if (!cfg.baseUrl) throw new Error("Set the server URL in TS3AudioBot settings first.");
+	async function api(path, conf = cfg) {
+		if (!conf.baseUrl) throw new Error("Set the server URL in TS3AudioBot settings first.");
 		const headers = {};
-		if (cfg.uid && cfg.token) headers.Authorization = "Basic " + btoa(unescape(encodeURIComponent(cfg.uid + ":" + cfg.token)));
+		if (conf.uid && conf.token) headers.Authorization = "Basic " + btoa(unescape(encodeURIComponent(conf.uid + ":" + conf.token)));
 		const ctl = new AbortController();
 		const timer = setTimeout(() => ctl.abort(), 60000);
 		let r;
 		try {
-			r = await fetch(cfg.baseUrl.replace(/\/+$/, "") + "/api" + path, { headers, signal: ctl.signal });
+			r = await fetch(conf.baseUrl.replace(/\/+$/, "") + "/api" + path, { headers, signal: ctl.signal });
 		} catch (e) {
 			const err = new Error(e.name === "AbortError" ? "Bot server did not answer in time." : "Cannot reach the bot server.");
 			err.network = true;
@@ -513,12 +513,12 @@
 
 	const withSuffix = (q) => { const sfx = (cfg.searchSuffix || "").trim(); return sfx ? `${q} ${sfx}` : q; };
 
-	async function sendQueries(queries, mode) {
-		if (running) { running.stop = true; notify("Stopping..."); return; }
+	async function sendQueries(queries, mode, job = null) {
+		if (!job && running) { running.stop = true; notify("Stopping..."); return; }
 		if (!cfg.uid || !cfg.token) { openSettings(); return; }
 		if (!queries.length) { notify("No tracks found.", true); return; }
 		const botId = cfg.botId;
-		running = { stop: false };
+		running = job || { stop: false };
 		try {
 			if (!bots.length) await loadBots().catch(() => {});
 			const failed = [];
@@ -554,6 +554,8 @@
 	async function sendAll(uris, mode, contextUri = null) {
 		if (running) { running.stop = true; notify("Stopping..."); return; }
 		if (!cfg.uid || !cfg.token) { openSettings(); return; }
+		// claimed before the slow lookup, so a second press stops this send instead of racing it
+		const job = (running = { stop: false });
 		try {
 			notify("Fetching tracks from Spotify...");
 			let queries;
@@ -563,9 +565,12 @@
 				throw new Error("Could not read track info from Spotify: " + (e.message || e));
 			}
 			if (!queries.length) throw new Error("No tracks found in selection or playlist." + (lookupErrors.length ? " (" + lookupErrors.join("; ") + ")" : ""));
-			await sendQueries(queries, mode);
+			if (job.stop) { notify("Stopped."); return; }
+			await sendQueries(queries, mode, job);
 		} catch (e) {
 			notify(e.message, true);
+		} finally {
+			if (running === job) running = null;
 		}
 	}
 
@@ -594,11 +599,14 @@
 			if (!list.length) bot.append(el("option", { value: String(cfg.botId), textContent: `bot ${cfg.botId}` }));
 		};
 		fillBots(bots);
-		const apply = () => { cfg.baseUrl = url.value.trim(); cfg.uid = uid.value.trim(); cfg.token = token.value.trim(); };
+		const typed = () => ({ baseUrl: url.value.trim(), uid: uid.value.trim(), token: token.value.trim() });
 		const test = async () => {
-			apply();
 			status.textContent = "Testing...";
-			try { fillBots(await loadBots()); status.textContent = `Connected, ${bots.length} bot(s).`; }
+			try {
+				const list = await api("/bot/list", typed());
+				fillBots(Array.isArray(list) ? list : []);
+				status.textContent = `Connected, ${Array.isArray(list) ? list.length : 0} bot(s).`;
+			}
 			catch (e) { status.textContent = "Failed: " + e.message; }
 		};
 		const btn = { padding: "8px 16px", borderRadius: "500px", border: "0", cursor: "pointer", fontWeight: "700" };
@@ -614,12 +622,13 @@
 				el("div", { style: { display: "flex", gap: "8px", justifyContent: "flex-end", marginTop: "12px" } },
 					el("button", { textContent: "Test connection", style: { ...btn, background: "#333", color: "#fff" }, onclick: test }),
 					el("button", { textContent: "Save", style: { ...btn, background: "#1ed760", color: "#000" }, onclick: () => {
-						apply();
+						Object.assign(cfg, typed());
 						cfg.botId = Number(bot.value) || 0;
 						cfg.searchSuffix = suffix.value.trim();
 						save();
 						Spicetify.PopupModal.hide();
-						notify(`Saved. Sending to ${botName(cfg.botId)}.`);
+						bots = [];
+						loadBots().catch(() => {}).then(() => notify(`Saved. Sending to ${botName(cfg.botId)}.`));
 					} }))),
 		});
 		if (cfg.uid && cfg.token && !bots.length) test();
