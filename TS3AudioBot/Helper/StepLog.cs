@@ -31,9 +31,6 @@ namespace TS3AudioBot.Helper
 			return new Scope(previous);
 		}
 
-		/// <summary>Captures the sink of the current async flow, e.g. to pass it to another thread.</summary>
-		public static Action<string>? Capture() => current.Value;
-
 		public static void Write(string message)
 		{
 			var sink = current.Value;
