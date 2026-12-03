@@ -31,6 +31,8 @@ INSTALLED="$DIR/.autodeploy-commit"
 FAILED="$DIR/.autodeploy-failed"
 
 log() { echo "autodeploy: $*"; }
+# A stalled connection must not hold the lock for ever. A later --max-time wins.
+curl() { command curl --connect-timeout 10 --max-time 15 "$@"; }
 
 exec 9>"$DIR/.autodeploy.lock"
 flock -n 9 || { log "another run is active"; exit 0; }
@@ -42,7 +44,7 @@ commit=$(curl -fsSL --retry 2 "$BASE/build-info.txt" | sed -n 's/^commit=//p')
 
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
-curl -fsSL --retry 2 -o "$tmp/$PKG" "$BASE/$PKG"
+curl -fsSL --retry 2 --max-time 600 -o "$tmp/$PKG" "$BASE/$PKG"
 curl -fsSL --retry 2 -o "$tmp/SHA256SUMS.txt" "$BASE/SHA256SUMS.txt"
 (cd "$tmp" && grep " \*\?$PKG\$" SHA256SUMS.txt | sha256sum -c --quiet -) \
 	|| { log "checksum mismatch (upload still in progress?), retrying next run"; exit 0; }
@@ -61,7 +63,7 @@ playing() {
 	for id in $ids; do
 		curl -s "$API/bot/use/$id/(/song)" | python3 -c 'import sys,json
 try: print(sys.argv[1], json.load(sys.stdin)["Link"])
-except Exception: pass' "$id"
+except Exception: pass' "$id" || true
 	done
 }
 connected() {

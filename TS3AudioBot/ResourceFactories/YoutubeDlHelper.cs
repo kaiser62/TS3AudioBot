@@ -95,9 +95,19 @@ namespace TS3AudioBot.ResourceFactories
 			if (ytdlPath is null)
 				throw Error.LocalStr(strings.error_ytdl_not_found);
 
-			var param = $"{ytdlPath.Value.param}{ParamGetSearch}\"{text}\"";
+			var param = $"{ytdlPath.Value.param}{ParamGetSearch}{QuoteArgument(text)}";
 			return await RunYoutubeDl<JsonYtdlPlaylistDump>(ytdlPath.Value.ytdlpath, param);
 		}
+
+		/// <summary>Quotes a value so that it stays one argument in <see cref="ProcessStartInfo.Arguments"/>.
+		/// Backslashes are literal there, except in front of a quote.</summary>
+		public static string QuoteArgument(string value)
+			=> "\"" + Regex.Replace(value, "(\\\\*)(\"|\\z)",
+				m => m.Groups[1].Value + m.Groups[1].Value + (m.Groups[2].Length > 0 ? "\\\"" : "")) + "\"";
+
+		/// <summary>yt-dlp also prints harmless warnings to stderr, so stderr alone does not mean failure.</summary>
+		public static bool IsRunFailed(bool stdOutDone, int? exitCode, int stdOutLength)
+			=> !stdOutDone || exitCode != 0 || stdOutLength == 0;
 
 		public static (string ytdlpath, string param)? FindYoutubeDl()
 		{
@@ -205,13 +215,19 @@ namespace TS3AudioBot.ResourceFactories
 					await Task.Delay(50);
 				}
 
-				if (stdErr.Length > 0)
+				var exitCode = tmproc.HasExitedSafe() ? tmproc.ExitCode : (int?)null;
+				if (IsRunFailed(stdOutDone, exitCode, stdOut.Length))
 				{
+					if (stdErr.Length == 0)
+						stdErr.Append(strings.error_ytdl_empty_response);
 					var errorOutput = stdErr.ToString();
 					Log.Debug("youtube-dl failed to load the resource:\n{0}", errorOutput);
-					StepLog.Write($"yt-dlp: failed after {runTime.ElapsedMilliseconds}ms (exit {(tmproc.HasExitedSafe() ? tmproc.ExitCode.ToString() : "killed")}): {errorOutput}");
+					StepLog.Write($"yt-dlp: failed after {runTime.ElapsedMilliseconds}ms (exit {exitCode?.ToString() ?? "killed"}): {errorOutput}");
 					throw Error.LocalStr(TransformYtdlError(errorOutput));
 				}
+
+				if (stdErr.Length > 0)
+					Log.Debug("youtube-dl succeeded with warnings:\n{0}", stdErr.ToString());
 
 				StepLog.Write($"yt-dlp: done in {runTime.ElapsedMilliseconds}ms ({stdOut.Length / 1024}KB of data)");
 				return ParseResponse<T>(stdOut.ToString());

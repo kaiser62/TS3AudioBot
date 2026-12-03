@@ -32,6 +32,21 @@ namespace TS3ABotUnitTests
 			CollectionAssert.AreEqual(new[] { "a", "b" }, songs.ConvertAll(s => s.id));
 		}
 
+		[TestCase("Weird \"Al\"", "\"Weird \\\"Al\\\"\"")]
+		[TestCase("AC\\DC", "\"AC\\DC\"")]
+		[TestCase("x\\", "\"x\\\\\"")]
+		[TestCase("\\\"", "\"\\\\\\\"\"")]
+		public void QuoteArgument_KeepsOneArgument(string value, string expected)
+			=> Assert.AreEqual(expected, YoutubeDlHelper.QuoteArgument(value));
+
+		[TestCase(true, 0, 10, false)]
+		[TestCase(true, 1, 10, true)]
+		[TestCase(true, null, 10, true)]
+		[TestCase(false, 0, 10, true)]
+		[TestCase(true, 0, 0, true)]
+		public void IsRunFailed_IgnoresStderr(bool done, int? exit, int length, bool failed)
+			=> Assert.AreEqual(failed, YoutubeDlHelper.IsRunFailed(done, exit, length));
+
 		[Test]
 		public void SelectRadio_EmptyWithoutMix()
 			=> Assert.IsEmpty(YoutubeDlHelper.SelectRadio("seed", null, 9));

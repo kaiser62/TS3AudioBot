@@ -126,7 +126,7 @@ Upstream calls a local `youtube-dl` binary. This fork points `[factories.youtube
 - optional stderr debug log (`YTDL_DEBUG_LOG=...`). Note the bot treats *any* stderr output from yt-dlp as failure.
 
 ### 3. ffmpeg chunking shim — deployment (`deploy/ffmpeg-wrap.sh`, `deploy/ytchunk.py`)
-`[tools.ffmpeg] path = "./ffmpeg-wrap.sh"`. YouTube returns 403 on open-ended / ≥1 MiB `Range` requests, which is what ffmpeg sends for a googlevideo URL. The shim detects `-i *googlevideo.com*`, replaces the input with `pipe:0`, and streams the file via `ytchunk.py` using bounded 512 KiB range requests (5s timeout, 8 retries with backoff). All other inputs go straight to `/usr/bin/ffmpeg`. Exit status of ffmpeg is preserved; optional debug log via `FFMPEG_DEBUG_LOG`.
+`[tools.ffmpeg] path = "./ffmpeg-wrap.sh"`. YouTube returns 403 on open-ended / ≥1 MiB `Range` requests, which is what ffmpeg sends for a googlevideo URL. The shim detects `-i *googlevideo.com*`, replaces the input with `pipe:0`, and streams the file via `ytchunk.py` using bounded 512 KiB range requests (5s timeout, 8 retries with backoff). All other inputs go straight to `/usr/bin/ffmpeg`. The exit status is that of ffmpeg, or of `ytchunk.py` when ffmpeg returns 0; optional debug log via `FFMPEG_DEBUG_LOG`.
 
 ### 4. yt-dlp auto-update — deployment (`deploy/update-ytdlp.sh`, `deploy/systemd/`)
 `ts3audiobot-ytdlp.timer` runs `update-ytdlp.sh` every 30 min: pulls the image, prunes old images, prints the yt-dlp version.

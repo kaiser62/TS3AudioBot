@@ -81,28 +81,7 @@ namespace TS3AudioBot.Web.Api
 				return;
 			}
 
-			if (IPAddress.IsLoopback(remoteAddress))
-			{
-				// Behind a local reverse proxy. A cloudflared tunnel always sets CF-Connecting-IP and
-				// Cloudflare overwrites any client-sent value, so it takes priority over X-Real-IP,
-				// which a client can send through the tunnel unchanged.
-				if (request.Headers.TryGetValue("CF-Connecting-IP", out var cfIpStr))
-				{
-					remoteAddress = IPAddress.TryParse(cfIpStr, out var cfIp) ? cfIp : IPAddress.None;
-				}
-				else if (request.Headers.TryGetValue("X-Real-IP", out var realIpStr)
-					&& IPAddress.TryParse(realIpStr, out var realIp))
-				{
-					remoteAddress = realIp;
-				}
-				else if (request.Headers.Keys.Any(h => h.Equals("X-Real-IP", StringComparison.OrdinalIgnoreCase)
-					|| h.Equals("Forwarded", StringComparison.OrdinalIgnoreCase)
-					|| h.StartsWith("X-Forwarded-", StringComparison.OrdinalIgnoreCase)))
-				{
-					// Proxied, but the client is unknown: must not count as local.
-					remoteAddress = IPAddress.None;
-				}
-			}
+			remoteAddress = ClientAddress(remoteAddress, request.Headers);
 
 			var isAnonymous = apiCallData.ClientUid == Uid.Anonymous || apiCallData.ClientUid == Uid.Null;
 			if (isAnonymous && (!AllowAnonymousRequest || (!config.AllowAnonymousRemote && !IPAddress.IsLoopback(remoteAddress))))
@@ -326,6 +305,26 @@ namespace TS3AudioBot.Web.Api
 			default:
 				throw Tools.UnhandledDefault(node.Type);
 			}
+		}
+
+		/// <summary>The address of the real client, which may be behind a local reverse proxy.</summary>
+		public static IPAddress ClientAddress(IPAddress remoteAddress, IHeaderDictionary headers)
+		{
+			if (!IPAddress.IsLoopback(remoteAddress))
+				return remoteAddress;
+
+			// A cloudflared tunnel always sets CF-Connecting-IP and Cloudflare overwrites any client-sent
+			// value, so it takes priority over X-Real-IP, which a client can send through the tunnel unchanged.
+			if (headers.TryGetValue("CF-Connecting-IP", out var cfIpStr))
+				return IPAddress.TryParse(cfIpStr, out var cfIp) ? cfIp : IPAddress.None;
+			if (headers.TryGetValue("X-Real-IP", out var realIpStr) && IPAddress.TryParse(realIpStr, out var realIp))
+				return realIp;
+			// Proxied, but the client is unknown: must not count as local.
+			if (headers.Keys.Any(h => h.Equals("X-Real-IP", StringComparison.OrdinalIgnoreCase)
+				|| h.Equals("Forwarded", StringComparison.OrdinalIgnoreCase)
+				|| h.StartsWith("X-Forwarded-", StringComparison.OrdinalIgnoreCase)))
+				return IPAddress.None;
+			return remoteAddress;
 		}
 
 		private R<ApiCall, string> Authenticate(HttpRequest request)

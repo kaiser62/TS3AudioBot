@@ -63,6 +63,9 @@ jobs:
           echo "TS3AB_VERSION=$v" >> "$GITHUB_ENV"
           echo "version $v"
 
+      - name: Test deploy scripts
+        run: python3 deploy/test_deploy.py
+
       - name: Build bot and run tests
         run: |
           docker run --rm -e TS3AB_VERSION -v "$PWD":/src -w /src mcr.microsoft.com/dotnet/sdk:3.1 bash -ec '
